@@ -1,4 +1,5 @@
 #include "../plugin.hpp"
+#include "../core/account_session.hpp"
 #include "../core/conductor_engine.hpp"
 #include "../core/http_client.hpp"
 #include "ui_common.hpp"
@@ -108,6 +109,22 @@ struct DeepSynthConductor : Module {
         if (apiBusy.load()) return;
         if (apiThread.joinable()) apiThread.join();
 
+        if (api.isCustomerGateway()) {
+            auto& acct = deepsynth::AccountSession::instance();
+            if (!acct.isSignedIn()) {
+                if (!acct.isPendingApproval()) {
+                    deepsynth::ui_helpers::triggerBrowserSignIn();
+                } else {
+                    acct.pollSessionOnce(nullptr);
+                }
+                if (!acct.isSignedIn()) {
+                    std::lock_guard<std::mutex> lk(stateMutex);
+                    statusLine = "SIGN IN REQUIRED (50 FREE/DAY)";
+                    return;
+                }
+            }
+        }
+
         std::string prompt;
         {
             std::lock_guard<std::mutex> lk(stateMutex);
@@ -120,7 +137,13 @@ struct DeepSynthConductor : Module {
             auto res = api.generateArrangement(prompt, 1.0, "lite", &apiCancel);
             if (!res.ok) {
                 std::lock_guard<std::mutex> lk(stateMutex);
-                statusLine = "API ERR: " + res.error;
+                if (res.status == 401) {
+                    statusLine = "SIGN IN REQUIRED (50 FREE/DAY)";
+                } else if (res.status == 402) {
+                    statusLine = "DAILY LIMIT 0/50 (RESETS 00:00 UTC)";
+                } else {
+                    statusLine = "API ERR: " + res.error;
+                }
                 apiBusy.store(false);
                 return;
             }
@@ -332,7 +355,17 @@ struct DeepSynthConductorWidget : ModuleWidget {
         const char* label = "READY";
         NVGcolor col = pal::inkMid();
         float pulse = 1.f;
-        if (up.find("ERR") != std::string::npos) {
+        const bool isSignInNotice = (up.rfind("SIGN IN", 0) == 0 || up.rfind("CODE", 0) == 0);
+        const bool isDailyLimit = (up.rfind("DAILY LIMIT", 0) == 0);
+        const bool isErrorState = (up.find("ERR") != std::string::npos);
+        if (isSignInNotice) {
+            label = "SIGN IN";
+            col = pal::amber();
+            pulse = 0.45f + 0.55f * static_cast<float>(0.5 + 0.5 * std::sin(system::getTime() * 7.0));
+        } else if (isDailyLimit) {
+            label = "0/50";
+            col = pal::amber();
+        } else if (isErrorState) {
             label = "ERR";
             col = pal::red();
         } else if (busy) {
@@ -419,6 +452,16 @@ struct DeepSynthConductorWidget : ModuleWidget {
             nvgText(vg, mx + half, row3Y, pct, nullptr);
             nvgTextLetterSpacing(vg, 0.f);
             ui::drawMiniBar(vg, mx, row3Y + 6.f, half, 3.f, meters[m].v, meters[m].c);
+        }
+        if (isSignInNotice || isDailyLimit || isErrorState) {
+            ui::setUiFont(vg);
+            nvgFontSize(vg, 6.4f);
+            nvgTextLetterSpacing(vg, 0.3f);
+            nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+            nvgFillColor(vg, isErrorState ? pal::red() : pal::amber());
+            std::string notice = ui::fitText(vg, st, sz.x - 12.f);
+            nvgText(vg, 6.f, sz.y - 6.f, notice.c_str(), nullptr);
+            nvgTextLetterSpacing(vg, 0.f);
         }
         (void)sz;
     }

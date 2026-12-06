@@ -307,6 +307,27 @@ struct DeepSynthRackBuilder : Module {
     void triggerBuild(bool fromTypingAnim = false) {
         if (apiBusy.load() || (!fromTypingAnim && animActive.load())) return;
         if (apiThread.joinable()) apiThread.join();
+
+        if (!fromTypingAnim && api.isCustomerGateway()) {
+            auto& acct = deepsynth::AccountSession::instance();
+            if (!acct.isSignedIn()) {
+                if (!acct.isPendingApproval()) {
+                    deepsynth::ui_helpers::triggerBrowserSignIn();
+                } else {
+                    acct.pollSessionOnce(nullptr);
+                }
+                if (!acct.isSignedIn()) {
+                    std::string code = acct.approvalCode();
+                    std::lock_guard<std::mutex> lk(stateMutex);
+                    statusLine = "SIGN IN REQUIRED";
+                    detailLine = code.empty()
+                                     ? "Sign in at deepsynth.ai (50 free/day)"
+                                     : ("Sign in at deepsynth.ai (50 free/day) · CODE " + code);
+                    return;
+                }
+            }
+        }
+
         if (!catalogScanned && APP) {
             refreshCatalogOnUiThread();
         }
@@ -333,7 +354,14 @@ struct DeepSynthRackBuilder : Module {
             auto res = api.generateRole(prompt, role, "lite", &apiCancel);
             if (!res.ok) {
                 std::lock_guard<std::mutex> lk(stateMutex);
-                statusLine = "API ERR: " + res.error;
+                if (res.status == 401) {
+                    statusLine = "SIGN IN REQUIRED";
+                } else if (res.status == 402) {
+                    statusLine = "DAILY LIMIT 0/50";
+                } else {
+                    statusLine = "API ERR";
+                }
+                detailLine = res.error;
                 apiBusy.store(false);
                 return;
             }
@@ -567,12 +595,20 @@ struct DeepSynthRackBuilderWidget : ModuleWidget {
             module->refreshCatalogOnUiThread();
             std::lock_guard<std::mutex> lk(module->stateMutex);
             module->paletteIndex = (module->paletteIndex + 1) % 3;
-            if (module->paletteIndex == 2) {
-                module->detailLine = "My Modules (" + std::to_string(module->installedCatalog.pluginCount()) + " plugins)";
-            } else if (module->paletteIndex == 1) {
-                module->detailLine = "PBIR -> Bogaudio + Mutable";
-            } else {
-                module->detailLine = "PBIR -> VCV Fundamental";
+            const std::string upStatus = deepsynth::ui_helpers::upper(module->statusLine);
+            const bool keepNotice = (upStatus.rfind("SIGN IN", 0) == 0 ||
+                                     upStatus.rfind("CODE", 0) == 0 ||
+                                     upStatus.rfind("DAILY LIMIT", 0) == 0 ||
+                                     upStatus.rfind("API ERR", 0) == 0 ||
+                                     upStatus.rfind("TRANSLATE ERR", 0) == 0);
+            if (!keepNotice) {
+                if (module->paletteIndex == 2) {
+                    module->detailLine = "My Modules (" + std::to_string(module->installedCatalog.pluginCount()) + " plugins)";
+                } else if (module->paletteIndex == 1) {
+                    module->detailLine = "PBIR -> Bogaudio + Mutable";
+                } else {
+                    module->detailLine = "PBIR -> VCV Fundamental";
+                }
             }
         };
         addChild(palBtn);
@@ -726,7 +762,17 @@ struct DeepSynthRackBuilderWidget : ModuleWidget {
         const char* label = "READY";
         NVGcolor col = pal::inkMid();
         float pulse = 1.f;
-        if (up.find("ERR") != std::string::npos || up.find("FAILED") != std::string::npos || up.rfind("BAD", 0) == 0) {
+        const bool isSignInNotice = (up.rfind("SIGN IN", 0) == 0 || up.rfind("CODE", 0) == 0);
+        const bool isDailyLimit = (up.rfind("DAILY LIMIT", 0) == 0);
+        const bool isErrorState = (up.find("ERR") != std::string::npos || up.find("FAILED") != std::string::npos || up.rfind("BAD", 0) == 0);
+        if (isSignInNotice) {
+            label = "SIGN IN";
+            col = pal::amber();
+            pulse = wave;
+        } else if (isDailyLimit) {
+            label = "0/50";
+            col = pal::amber();
+        } else if (isErrorState) {
             label = "ERR";
             col = pal::red();
         } else if (up.rfind("TYPING", 0) == 0) {
@@ -830,11 +876,37 @@ struct DeepSynthRackBuilderWidget : ModuleWidget {
 
         if (nodes.empty()) {
             ui::setUiFont(vg);
-            nvgFontSize(vg, 7.f);
-            nvgTextLetterSpacing(vg, 0.8f);
             nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-            nvgFillColor(vg, pal::inkFaint());
-            nvgText(vg, ax + aw * 0.5f, ay + ah * 0.5f, "NO PATCH YET  -  ENTER A PROMPT, THEN BUILD", nullptr);
+            if (isSignInNotice) {
+                const float cy = ay + ah * 0.5f;
+                nvgFontSize(vg, 8.2f);
+                nvgTextLetterSpacing(vg, 0.9f);
+                nvgFillColor(vg, pal::amber());
+                nvgText(vg, ax + aw * 0.5f, cy - 13.f, "SIGN IN REQUIRED", nullptr);
+                nvgTextLetterSpacing(vg, 0.3f);
+                nvgFontSize(vg, 7.0f);
+                nvgFillColor(vg, pal::inkHi());
+                nvgText(vg, ax + aw * 0.5f, cy, "Click SIGN IN 50/D (50 free/day)", nullptr);
+                nvgFontSize(vg, 6.4f);
+                nvgFillColor(vg, pal::inkMid());
+                nvgText(vg, ax + aw * 0.5f, cy + 12.f, "Or Right-Click -> API Backend -> Local", nullptr);
+            } else if (isDailyLimit || isErrorState) {
+                const float cy = ay + ah * 0.5f;
+                nvgFontSize(vg, 7.8f);
+                nvgTextLetterSpacing(vg, 0.8f);
+                nvgFillColor(vg, isDailyLimit ? pal::amber() : pal::red());
+                nvgText(vg, ax + aw * 0.5f, cy - 7.f, isDailyLimit ? "DAILY LIMIT REACHED" : "BUILD ERROR", nullptr);
+                nvgTextLetterSpacing(vg, 0.2f);
+                nvgFontSize(vg, 6.8f);
+                nvgFillColor(vg, pal::inkHi());
+                std::string msg = ui::fitText(vg, det.empty() ? st : det, aw - 12.f);
+                nvgText(vg, ax + aw * 0.5f, cy + 6.f, msg.c_str(), nullptr);
+            } else {
+                nvgFontSize(vg, 7.f);
+                nvgTextLetterSpacing(vg, 0.8f);
+                nvgFillColor(vg, pal::inkFaint());
+                nvgText(vg, ax + aw * 0.5f, ay + ah * 0.5f, "NO PATCH YET  -  ENTER A PROMPT, THEN BUILD", nullptr);
+            }
             nvgTextLetterSpacing(vg, 0.f);
         } else {
             // Grid from the translator's col/row; fall back to a 4-wide wrap.
@@ -916,7 +988,13 @@ struct DeepSynthRackBuilderWidget : ModuleWidget {
         nvgFontSize(vg, 6.6f);
         nvgTextLetterSpacing(vg, 0.4f);
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-        nvgFillColor(vg, pal::inkLow());
+        if (isSignInNotice || isDailyLimit) {
+            nvgFillColor(vg, pal::amber());
+        } else if (isErrorState) {
+            nvgFillColor(vg, pal::red());
+        } else {
+            nvgFillColor(vg, pal::inkLow());
+        }
         std::string detail = ui::fitText(vg, det, sz.x - 12.f);
         nvgText(vg, 6.f, sz.y - 8.f, detail.c_str(), nullptr);
         nvgTextLetterSpacing(vg, 0.f);
