@@ -640,10 +640,18 @@ struct DeepSynthRackBuilderWidget : ModuleWidget {
             if (s.pendingApproval) {
                 std::string err;
                 bool ok = acct.pollSessionOnce(&err);
+                if (!ok) {
+                    std::string pendingUrl = acct.pendingSignInUrl();
+                    if (!pendingUrl.empty()) {
+                        rack::system::openBrowser(pendingUrl);
+                    }
+                }
                 if (module) {
                     std::lock_guard<std::mutex> lk(module->stateMutex);
-                    module->statusLine = ok ? "SIGNED IN (50/DAY)" : ("CODE " + s.approvalCode);
-                    module->detailLine = ok ? "Ready to generate with 50/day credits" : "Enter code at deepsynth.ai/signin";
+                    module->statusLine = ok ? "SIGNED IN (50/DAY)" : "SIGN IN REQUIRED";
+                    module->detailLine = ok
+                                             ? "Ready to generate with 50/day credits"
+                                             : ("Sign in at deepsynth.ai · CODE " + s.approvalCode);
                 }
                 return;
             }

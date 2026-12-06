@@ -281,6 +281,7 @@ void AccountSession::expireTokensLocked(int64_t nowSec) {
     if (!pendingToken_.empty() && pendingStartedSec_ + kLoginApprovalWindowSec <= nowSec) {
         pendingToken_.clear();
         pendingCode_.clear();
+        pendingUrl_.clear();
         pendingStartedSec_ = 0;
     }
 }
@@ -391,14 +392,15 @@ std::string AccountSession::beginSignIn(std::string* outApprovalCode) {
     const std::string token = "dsn1." + std::to_string(started) + "." + toHexLower(secret.data(), secret.size());
     const std::string challenge = sha256Hex(token);
     const std::string code = toUpperAscii(challenge.substr(0, 8));
-    const std::string url = std::string(kCustomerSignInUrl) + "#native=" +
-                            std::to_string(started) + "." + challenge;
+    const std::string url = std::string(kCustomerSignInUrl) + "?t=" + std::to_string(started) +
+                            "#native=" + std::to_string(started) + "." + challenge;
 
     {
         std::lock_guard<std::mutex> lk(mu_);
         stopPollerLocked();
         pendingToken_ = token;
         pendingCode_ = code;
+        pendingUrl_ = url;
         pendingStartedSec_ = started;
         lastError_.clear();
         backend_ = ApiBackend::CLOUD;
@@ -467,6 +469,7 @@ bool AccountSession::pollSessionOnce(std::string* outError) {
                 expiresAtSec_ = expSec;
                 pendingToken_.clear();
                 pendingCode_.clear();
+                pendingUrl_.clear();
                 pendingStartedSec_ = 0;
                 lastError_.clear();
                 ensureDayRolledLocked(now);
@@ -497,6 +500,7 @@ void AccountSession::cancelPendingSignIn() {
     stopPollerLocked();
     pendingToken_.clear();
     pendingCode_.clear();
+    pendingUrl_.clear();
     pendingStartedSec_ = 0;
     lastError_.clear();
 }
@@ -511,6 +515,7 @@ void AccountSession::signOut(bool revokeRemote) {
         expiresAtSec_ = 0;
         pendingToken_.clear();
         pendingCode_.clear();
+        pendingUrl_.clear();
         pendingStartedSec_ = 0;
         lastError_.clear();
         saveToDiskLocked();
@@ -544,6 +549,11 @@ bool AccountSession::isPendingApproval() const {
 std::string AccountSession::approvalCode() const {
     std::lock_guard<std::mutex> lk(mu_);
     return pendingCode_;
+}
+
+std::string AccountSession::pendingSignInUrl() const {
+    std::lock_guard<std::mutex> lk(mu_);
+    return pendingUrl_;
 }
 
 void AccountSession::invalidateToken(const std::string& reason) {

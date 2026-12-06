@@ -64,6 +64,7 @@ public:
     bool isSignedIn() const;
     bool isPendingApproval() const;
     std::string approvalCode() const;
+    std::string pendingSignInUrl() const;
 
     void invalidateToken(const std::string& reason = "");
     void recordCreditUsed(const std::string& responseJson = "");
@@ -102,6 +103,7 @@ private:
 
     std::string pendingToken_;
     std::string pendingCode_;
+    std::string pendingUrl_;
     int64_t pendingStartedSec_ = 0;
     std::string lastError_;
 
