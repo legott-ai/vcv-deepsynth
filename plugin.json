@@ -1,0 +1,45 @@
+{
+  "slug": "DeepSynth",
+  "name": "DeepSynth",
+  "version": "2.0.0",
+  "license": "GPL-3.0-or-later",
+  "brand": "DeepSynth",
+  "author": "Zero Coding Startup LLC",
+  "authorEmail": "support@deepsynth.ai",
+  "authorUrl": "https://deepsynth.ai",
+  "pluginUrl": "https://deepsynth.ai/vcv",
+  "manualUrl": "https://deepsynth.ai/docs/vcv",
+  "sourceUrl": "https://github.com/legott-ai/vcv-deepsynth",
+  "donateUrl": "",
+  "changelogUrl": "",
+  "modules": [
+    {
+      "slug": "DeepSynthRackBuilder",
+      "name": "DeepSynth RackBuilder",
+      "description": "AI role-selected modular patch builder using your installed VCV Rack modules (50 free credits/day)",
+      "tags": [
+        "Utility",
+        "Controller"
+      ]
+    },
+    {
+      "slug": "DeepSynthConductor",
+      "name": "DeepSynth Conductor",
+      "description": "AI song arrangement conductor outputting 16 CV/Gate/Clock/Energy lanes",
+      "tags": [
+        "Sequencer",
+        "Clock generator",
+        "Controller"
+      ]
+    },
+    {
+      "slug": "DeepSynthPatchPilot",
+      "name": "DeepSynth PatchPilot",
+      "description": "Natural-language rack parameter steering with smooth morph & Undo",
+      "tags": [
+        "Controller",
+        "Utility"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+DeepSynth VCV Rack 2 Plugin — Dual Distribution Licensing Notice
+===================================================================
+
+1. Open-Source VCV Library Edition (`EDITION=oss`, `plugin-oss.json`)
+----------------------------------------------------------------------
+Copyright (C) 2026 Zero Coding Startup LLC
+
+The pure-C++ VCV Rack 2 plugin modules (`DeepSynthRackBuilder`,
+`DeepSynthConductor`, `DeepSynthPatchPilot`) and their supporting C++ core
+libraries (`src/core/account_session.*`, `conductor_engine.*`, `http_client.*`,
+`installed_catalog.*`, `patch_pilot_engine.*`, `pbir_to_vcv.*`) are licensed
+under the GNU General Public License, version 3 or later (GPL-3.0-or-later).
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version.
+See <https://www.gnu.org/licenses/gpl-3.0.html>.
+
+2. Full Proprietary Edition (`EDITION=full`, `plugin.json`)
+-----------------------------------------------------------
+The Full bundle (`DeepSynth-2.0.0-*.vcvplugin`) additionally ships
+`DeepSynthVoice` and the `deepsynth-dsp-worker` proprietary DSP engine binary.
+Copyright (C) 2026 Zero Coding Startup LLC. All rights reserved.

@@ -1,0 +1,80 @@
+name: Build VCV Rack 2 Plugin
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: mac-arm64
+            os: macos-14
+            sdk: Rack-SDK-2.6.6-mac-arm64.zip
+          - arch: mac-x64
+            os: macos-13
+            sdk: Rack-SDK-2.6.6-mac-x64.zip
+          - arch: lin-x64
+            os: ubuntu-22.04
+            sdk: Rack-SDK-2.6.6-lin-x64.zip
+          - arch: win-x64
+            os: windows-2022
+            sdk: Rack-SDK-2.6.6-win-x64.zip
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        if: matrix.arch == 'lin-x64'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y jq zstd libcurl4-openssl-dev
+
+      - name: Install macOS dependencies
+        if: startsWith(matrix.arch, 'mac-')
+        run: brew install jq zstd
+
+      - name: Setup MSYS2 on Windows
+        if: matrix.arch == 'win-x64'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-curl
+            mingw-w64-x86_64-jq
+            mingw-w64-x86_64-zstd
+            make
+            unzip
+
+      - name: Download VCV Rack SDK 2.6.6
+        shell: bash
+        run: |
+          curl -fsSL "https://vcvrack.com/downloads/${{ matrix.sdk }}" -o Rack-SDK.zip
+          unzip -q Rack-SDK.zip
+
+      - name: Build .vcvplugin
+        shell: ${{ matrix.arch == 'win-x64' && 'msys2 {0}' || 'bash' }}
+        run: |
+          export RACK_DIR="$(pwd)/Rack-SDK"
+          make -j4 dist
+
+      - name: Ad-hoc sign macOS plugin
+        if: startsWith(matrix.arch, 'mac-')
+        run: |
+          codesign -f -s - dist/DeepSynth/plugin.dylib
+          cd dist && COPYFILE_DISABLE=1 tar --no-xattrs -c DeepSynth | zstd -f -19 -o "DeepSynth-2.0.0-${{ matrix.arch }}.vcvplugin"
+
+      - name: Upload plugin package
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeepSynth-${{ matrix.arch }}
+          path: dist/*.vcvplugin

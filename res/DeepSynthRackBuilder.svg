@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="81.28mm" height="128.5mm" viewBox="0 0 81.28 128.5">
+  <defs><linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#181b22"/><stop offset="0.5" stop-color="#111319"/><stop offset="1" stop-color="#0d0f14"/></linearGradient><linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#242934"/><stop offset="1" stop-color="#191d25"/></linearGradient></defs>
+  <rect x="0.000" y="0.000" width="81.280" height="128.500" fill="url(#face)"/>
+  <rect x="0.000" y="0.000" width="81.280" height="0.500" fill="#2b303a"/>
+  <rect x="0.000" y="128.000" width="81.280" height="0.500" fill="#07080b"/>
+  <rect x="0.000" y="0.000" width="0.350" height="128.500" fill="#232831"/>
+  <rect x="80.930" y="0.000" width="0.350" height="128.500" fill="#08090c"/>
+  <rect x="1.000" y="1.000" width="79.280" height="126.500" rx="1.200" fill="none" stroke="#1d212a" stroke-width="0.3"/>
+  <rect x="4.000" y="5.800" width="73.280" height="7.600" rx="1.300" fill="url(#hdr)" stroke="#2c323e" stroke-width="0.3"/>
+  <line x1="5.200" y1="6.050" x2="76.080" y2="6.050" stroke="#ffffff" stroke-width="0.25" stroke-opacity="0.07"/>
+  <line x1="5.200" y1="13.300" x2="76.080" y2="13.300" stroke="#000000" stroke-width="0.3" stroke-opacity="0.45"/>
+  <rect x="3.600" y="14.600" width="74.080" height="11.800" rx="1.400" fill="#050608" fill-opacity="0.9"/>
+  <rect x="3.600" y="36.600" width="74.080" height="55.800" rx="1.400" fill="#050608" fill-opacity="0.9"/>
+  <rect x="4.000" y="94.200" width="73.280" height="24.400" rx="1.400" fill="#0d0f14" stroke="#1c2029" stroke-width="0.3"/>
+  <line x1="5.400" y1="94.550" x2="75.880" y2="94.550" stroke="#000000" stroke-width="0.45" stroke-opacity="0.7"/>
+  <line x1="5.400" y1="118.780" x2="75.880" y2="118.780" stroke="#ffffff" stroke-width="0.25" stroke-opacity="0.05"/>
+  <line x1="6.000" y1="106.000" x2="75.280" y2="106.000" stroke="#000000" stroke-width="0.3" stroke-opacity="0.55"/>
+  <line x1="6.000" y1="106.300" x2="75.280" y2="106.300" stroke="#ffffff" stroke-width="0.2" stroke-opacity="0.05"/>
+</svg>
