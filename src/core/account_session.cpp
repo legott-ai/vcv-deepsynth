@@ -659,7 +659,7 @@ std::string AccountSession::hudBadgeText() const {
     if (s.signedIn) {
         return "CR " + std::to_string(s.dailyRemaining) + "/" + std::to_string(s.dailyLimit);
     }
-    return "SIGN IN 50/D";
+    return "SIGN IN";
 }
 
 void AccountSession::setStoragePathForTest(const std::string& path) {

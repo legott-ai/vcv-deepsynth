@@ -905,7 +905,7 @@ struct DeepSynthRackBuilderWidget : ModuleWidget {
                 nvgTextLetterSpacing(vg, 0.3f);
                 nvgFontSize(vg, 7.0f);
                 nvgFillColor(vg, pal::inkHi());
-                nvgText(vg, ax + aw * 0.5f, cy, "Click SIGN IN 50/D (50 free/day)", nullptr);
+                nvgText(vg, ax + aw * 0.5f, cy, "Click SIGN IN below (50 free/day)", nullptr);
                 nvgFontSize(vg, 6.4f);
                 nvgFillColor(vg, pal::inkMid());
                 nvgText(vg, ax + aw * 0.5f, cy + 12.f, "Or Right-Click -> API Backend -> Local", nullptr);
