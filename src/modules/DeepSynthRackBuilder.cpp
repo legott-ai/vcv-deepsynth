@@ -894,7 +894,9 @@ struct DeepSynthRackBuilderWidget : ModuleWidget {
         if (nodes.empty()) {
             ui::setUiFont(vg);
             nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-            if (isSignInNotice) {
+            if (hasPendingCode) {
+                // Rendered exclusively by the pending approval code card below.
+            } else if (isSignInNotice) {
                 const float cy = ay + ah * 0.5f;
                 nvgFontSize(vg, 8.2f);
                 nvgTextLetterSpacing(vg, 0.9f);
