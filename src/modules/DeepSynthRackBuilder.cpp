@@ -318,11 +318,14 @@ struct DeepSynthRackBuilder : Module {
                 }
                 if (!acct.isSignedIn()) {
                     std::string code = acct.approvalCode();
+                    if (!code.empty()) {
+                        deepsynth::ui_helpers::copyToClipboard(code);
+                    }
                     std::lock_guard<std::mutex> lk(stateMutex);
-                    statusLine = "SIGN IN REQUIRED";
+                    statusLine = code.empty() ? "SIGN IN REQUIRED" : ("CODE " + code);
                     detailLine = code.empty()
                                      ? "Sign in at deepsynth.ai (50 free/day)"
-                                     : ("Sign in at deepsynth.ai (50 free/day) · CODE " + code);
+                                     : ("Code " + code + " copied · Paste at deepsynth.ai");
                     return;
                 }
             }
@@ -641,6 +644,7 @@ struct DeepSynthRackBuilderWidget : ModuleWidget {
                 std::string err;
                 bool ok = acct.pollSessionOnce(&err);
                 if (!ok) {
+                    deepsynth::ui_helpers::copyToClipboard(s.approvalCode);
                     std::string pendingUrl = acct.pendingSignInUrl();
                     if (!pendingUrl.empty()) {
                         rack::system::openBrowser(pendingUrl);
@@ -648,10 +652,10 @@ struct DeepSynthRackBuilderWidget : ModuleWidget {
                 }
                 if (module) {
                     std::lock_guard<std::mutex> lk(module->stateMutex);
-                    module->statusLine = ok ? "SIGNED IN (50/DAY)" : "SIGN IN REQUIRED";
+                    module->statusLine = ok ? "SIGNED IN (50/DAY)" : ("CODE " + s.approvalCode);
                     module->detailLine = ok
                                              ? "Ready to generate with 50/day credits"
-                                             : ("Sign in at deepsynth.ai · CODE " + s.approvalCode);
+                                             : ("Code " + s.approvalCode + " copied · Paste at deepsynth.ai");
                 }
                 return;
             }
@@ -660,8 +664,10 @@ struct DeepSynthRackBuilderWidget : ModuleWidget {
                 if (module) {
                     std::string code = acct.approvalCode();
                     std::lock_guard<std::mutex> lk(module->stateMutex);
-                    module->statusLine = "CODE " + code;
-                    module->detailLine = "Approve sign-in at deepsynth.ai";
+                    module->statusLine = code.empty() ? "SIGN IN REQUIRED" : ("CODE " + code);
+                    module->detailLine = code.empty()
+                                             ? "Approve sign-in at deepsynth.ai"
+                                             : ("Code " + code + " copied · Paste at deepsynth.ai");
                 }
                 return;
             }
@@ -726,6 +732,9 @@ struct DeepSynthRackBuilderWidget : ModuleWidget {
         namespace ui = deepsynth::ui_helpers;
         namespace pal = deepsynth::ui_helpers::pal;
 
+        const auto acctSnap = module ? deepsynth::AccountSession::instance().snapshot() : deepsynth::AccountSnapshot{};
+        const bool hasPendingCode = acctSnap.pendingApproval && !acctSnap.approvalCode.empty();
+
         std::string st = "BUILT 6 MODS / 7 CABLES";
         std::string det = "My Modules -> Installed Rack Plugins";
         int nm = 6, nc = 7, notes = 0;
@@ -770,10 +779,14 @@ struct DeepSynthRackBuilderWidget : ModuleWidget {
         const char* label = "READY";
         NVGcolor col = pal::inkMid();
         float pulse = 1.f;
-        const bool isSignInNotice = (up.rfind("SIGN IN", 0) == 0 || up.rfind("CODE", 0) == 0);
+        const bool isSignInNotice = (hasPendingCode || up.rfind("SIGN IN", 0) == 0 || up.rfind("CODE", 0) == 0);
         const bool isDailyLimit = (up.rfind("DAILY LIMIT", 0) == 0);
         const bool isErrorState = (up.find("ERR") != std::string::npos || up.find("FAILED") != std::string::npos || up.rfind("BAD", 0) == 0);
-        if (isSignInNotice) {
+        if (hasPendingCode) {
+            label = "APPROVE";
+            col = pal::amber();
+            pulse = wave;
+        } else if (isSignInNotice) {
             label = "SIGN IN";
             col = pal::amber();
             pulse = wave;
@@ -815,10 +828,6 @@ struct DeepSynthRackBuilderWidget : ModuleWidget {
             col = pal::emerald();
         } else if (up.rfind("CLEARED", 0) == 0) {
             label = "CLEARED";
-        } else if (up.rfind("CODE", 0) == 0) {
-            label = "APPROVE";
-            col = pal::amber();
-            pulse = wave;
         } else if (up.rfind("SIGNED", 0) == 0 || up.rfind("CREDITS", 0) == 0) {
             label = "ACCOUNT";
             col = pal::emerald();
@@ -991,7 +1000,38 @@ struct DeepSynthRackBuilderWidget : ModuleWidget {
             nvgTextLetterSpacing(vg, 0.f);
         }
 
+        if (hasPendingCode) {
+            if (!nodes.empty()) {
+                nvgBeginPath(vg);
+                nvgRoundedRect(vg, ax, ay, aw, ah, 2.f);
+                nvgFillColor(vg, nvgRGBA(0x0a, 0x0d, 0x13, 232));
+                nvgFill(vg);
+            }
+            const float cy = ay + ah * 0.5f;
+            nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+            ui::setUiFont(vg);
+            nvgFontSize(vg, 6.8f);
+            nvgTextLetterSpacing(vg, 0.8f);
+            nvgFillColor(vg, pal::amber());
+            nvgText(vg, ax + aw * 0.5f, cy - 17.f, "ENTER CODE AT DEEPSYNTH.AI", nullptr);
+            ui::setMonoFont(vg);
+            nvgFontSize(vg, 18.5f);
+            nvgTextLetterSpacing(vg, 2.0f);
+            nvgFillColor(vg, pal::inkHi());
+            nvgText(vg, ax + aw * 0.5f, cy, acctSnap.approvalCode.c_str(), nullptr);
+            nvgTextLetterSpacing(vg, 0.f);
+            ui::setUiFont(vg);
+            nvgFontSize(vg, 6.3f);
+            nvgTextLetterSpacing(vg, 0.2f);
+            nvgFillColor(vg, pal::emerald());
+            nvgText(vg, ax + aw * 0.5f, cy + 16.f, "Copied to clipboard (Cmd+V)", nullptr);
+            nvgTextLetterSpacing(vg, 0.f);
+        }
+
         // --- Footer: detail line --------------------------------------------
+        if (hasPendingCode && det.find(acctSnap.approvalCode) == std::string::npos) {
+            det = "Code " + acctSnap.approvalCode + " copied · Paste at deepsynth.ai";
+        }
         ui::setUiFont(vg);
         nvgFontSize(vg, 6.6f);
         nvgTextLetterSpacing(vg, 0.4f);

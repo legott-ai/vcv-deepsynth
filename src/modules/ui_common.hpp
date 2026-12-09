@@ -813,8 +813,21 @@ struct OledPanel : widget::Widget {
 // ---------------------------------------------------------------------------
 // Shared DeepSynth Account & 50 Daily Credits context menu
 // ---------------------------------------------------------------------------
+inline bool copyToClipboard(const std::string& text) {
+    if (text.empty()) return false;
+    if (APP && APP->window && APP->window->win) {
+        glfwSetClipboardString(APP->window->win, text.c_str());
+        return true;
+    }
+    return false;
+}
+
 inline void triggerBrowserSignIn() {
-    std::string url = deepsynth::AccountSession::instance().beginSignIn();
+    std::string code;
+    std::string url = deepsynth::AccountSession::instance().beginSignIn(&code);
+    if (!code.empty()) {
+        copyToClipboard(code);
+    }
     if (!url.empty()) {
         rack::system::openBrowser(url);
     }
@@ -837,13 +850,23 @@ inline void appendDeepSynthAccountMenu(ui::Menu* menu) {
             deepsynth::AccountSession::instance().signOut(true);
         }));
     } else if (snap.pendingApproval) {
-        menu->addChild(createMenuLabel("Approval Code: " + snap.approvalCode + " (enter at deepsynth.ai)"));
+        std::string code = snap.approvalCode;
+        menu->addChild(createMenuLabel("Approval Code: " + code + " (enter at deepsynth.ai)"));
+        menu->addChild(createMenuItem("Copy Approval Code (" + code + ")", "", [code]() {
+            copyToClipboard(code);
+        }));
         menu->addChild(createMenuItem("Check Browser Approval Now", "", []() {
             std::string err;
             deepsynth::AccountSession::instance().pollSessionOnce(&err);
         }));
-        menu->addChild(createMenuItem("Open Sign-In Page Again", "", []() {
-            triggerBrowserSignIn();
+        menu->addChild(createMenuItem("Open Sign-In Page Again", "", [code]() {
+            copyToClipboard(code);
+            std::string pendingUrl = deepsynth::AccountSession::instance().pendingSignInUrl();
+            if (!pendingUrl.empty()) {
+                rack::system::openBrowser(pendingUrl);
+            } else {
+                triggerBrowserSignIn();
+            }
         }));
         menu->addChild(createMenuItem("Cancel Sign-In", "", []() {
             deepsynth::AccountSession::instance().cancelPendingSignIn();

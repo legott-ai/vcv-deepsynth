@@ -118,8 +118,14 @@ struct DeepSynthConductor : Module {
                     acct.pollSessionOnce(nullptr);
                 }
                 if (!acct.isSignedIn()) {
+                    std::string code = acct.approvalCode();
+                    if (!code.empty()) {
+                        deepsynth::ui_helpers::copyToClipboard(code);
+                    }
                     std::lock_guard<std::mutex> lk(stateMutex);
-                    statusLine = "SIGN IN REQUIRED (50 FREE/DAY)";
+                    statusLine = code.empty()
+                                     ? "SIGN IN REQUIRED (50 FREE/DAY)"
+                                     : ("CODE " + code + " (COPIED · DEEPSYNTH.AI)");
                     return;
                 }
             }

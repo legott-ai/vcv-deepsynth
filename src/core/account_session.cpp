@@ -654,7 +654,7 @@ std::string AccountSession::hudBadgeText() const {
         return "LOCAL";
     }
     if (s.pendingApproval && !s.approvalCode.empty()) {
-        return "CODE:" + s.approvalCode;
+        return s.approvalCode;
     }
     if (s.signedIn) {
         return "CR " + std::to_string(s.dailyRemaining) + "/" + std::to_string(s.dailyLimit);
