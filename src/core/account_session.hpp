@@ -8,7 +8,8 @@
 
 namespace deepsynth {
 
-constexpr const char* kCustomerApiBase = "https://deepsynth.ai/api/native/v1";
+constexpr const char* kCustomerApiBase = "https://api.lsm.sh/api/native/v1";
+constexpr const char* kLegacyCustomerApiBase = "https://deepsynth.ai/api/native/v1";
 constexpr const char* kCustomerSignInUrl = "https://deepsynth.ai/signin";
 constexpr const char* kLocalDevApiBase = "http://127.0.0.1:8888";
 constexpr int kDefaultDailyCreditLimit = 50;

@@ -100,7 +100,8 @@ void DeepSynthApiClient::setBaseUrl(const std::string& url) {
 }
 
 bool DeepSynthApiClient::isCustomerGateway() const {
-    return activeBaseUrl() == kCustomerApiBase;
+    const std::string base = activeBaseUrl();
+    return base == kCustomerApiBase || base == kLegacyCustomerApiBase;
 }
 
 ApiResult DeepSynthApiClient::get(const std::string& path,
@@ -157,7 +158,7 @@ ApiResult DeepSynthApiClient::postJson(const std::string& path,
     }
 
     const std::string base = activeBaseUrl();
-    const bool customer = (base == kCustomerApiBase);
+    const bool customer = (base == kCustomerApiBase || base == kLegacyCustomerApiBase);
     std::string bearer;
     if (customer) {
         bearer = AccountSession::instance().bearerToken();
